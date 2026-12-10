@@ -125,6 +125,7 @@ export interface UserSettings {
   plan: PlanTier
   preferredModelIds: string[]
   promptLengthLimitsByModel?: Record<string, number>
+  sampleModelsVersion?: number
 }
 
 export interface ExchangeRate {

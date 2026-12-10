@@ -20,6 +20,139 @@ const SAMPLE_MODEL_PURPOSES: Record<string, string[]> = {
   'sample-model-seedance': ['제품·브랜드 홍보', '교육·설명'],
 }
 
+// 예시 모델 목록. 가격·버전은 공식 가격표로 확인한 값이 아니므로 모두 "(예시)"로 표시한다.
+const SAMPLE_MODELS: AIModel[] = [
+  {
+    id: 'sample-model-kling',
+    platformName: 'Kling',
+    modelName: 'Kling 영상 모델 (예시)',
+    videoLengthSeconds: 10,
+    requiredCredits: 30,
+    creditUnitCostKrw: 72,
+    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리'],
+    characteristics: ['제품 장면', '시네마틱'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-higgsfield',
+    platformName: 'Higgsfield',
+    modelName: 'Higgsfield 영상 모델 (예시)',
+    videoLengthSeconds: 8,
+    requiredCredits: 24,
+    creditUnitCostKrw: 80,
+    supportedPurposes: ['시네마틱 스토리', '소셜 숏폼'],
+    characteristics: ['카메라 움직임', '짧은 영상'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-seedance',
+    platformName: 'Seedance 계열',
+    modelName: 'Seedance 영상 모델 (예시)',
+    videoLengthSeconds: 10,
+    requiredCredits: 20,
+    creditUnitCostKrw: 65,
+    supportedPurposes: ['제품·브랜드 홍보', '교육·설명'],
+    characteristics: ['장면 연출', '예시 가격'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-veo',
+    platformName: 'Google Veo',
+    modelName: 'Veo 3.1 (예시)',
+    videoLengthSeconds: 8,
+    requiredCredits: 100,
+    creditUnitCostKrw: 40,
+    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리'],
+    characteristics: ['시네마틱', '장면 연출', '인물 일관성'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-runway',
+    platformName: 'Runway',
+    modelName: 'Gen-4.5 (예시)',
+    videoLengthSeconds: 10,
+    requiredCredits: 120,
+    creditUnitCostKrw: 18,
+    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보'],
+    characteristics: ['카메라 움직임', '시네마틱', '장면 연출'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-hailuo',
+    platformName: 'MiniMax Hailuo',
+    modelName: 'Hailuo 영상 모델 (예시)',
+    videoLengthSeconds: 6,
+    requiredCredits: 25,
+    creditUnitCostKrw: 40,
+    supportedPurposes: ['소셜 숏폼', '교육·설명'],
+    characteristics: ['짧은 영상', '인물 일관성'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-luma',
+    platformName: 'Luma',
+    modelName: 'Ray3 (예시)',
+    videoLengthSeconds: 10,
+    requiredCredits: 800,
+    creditUnitCostKrw: 4,
+    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보'],
+    characteristics: ['시네마틱', '카메라 움직임'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-pika',
+    platformName: 'Pika',
+    modelName: 'Pika 2.5 (예시)',
+    videoLengthSeconds: 5,
+    requiredCredits: 10,
+    creditUnitCostKrw: 23,
+    supportedPurposes: ['소셜 숏폼'],
+    characteristics: ['짧은 영상'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-pixverse',
+    platformName: 'PixVerse',
+    modelName: 'PixVerse 영상 모델 (예시)',
+    videoLengthSeconds: 8,
+    requiredCredits: 60,
+    creditUnitCostKrw: 6,
+    supportedPurposes: ['소셜 숏폼', '제품·브랜드 홍보'],
+    characteristics: ['짧은 영상', '제품 장면'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-vidu',
+    platformName: 'Vidu',
+    modelName: 'Vidu Q3 (예시)',
+    videoLengthSeconds: 16,
+    requiredCredits: 40,
+    creditUnitCostKrw: 30,
+    supportedPurposes: ['시네마틱 스토리', '교육·설명'],
+    characteristics: ['장면 연출', '인물 일관성'],
+    dataOrigin: 'sample',
+  },
+  {
+    id: 'sample-model-wan',
+    platformName: 'Alibaba Wan',
+    modelName: 'Wan 영상 모델 (예시)',
+    videoLengthSeconds: 10,
+    requiredCredits: 10,
+    creditUnitCostKrw: 100,
+    supportedPurposes: ['교육·설명', '소셜 숏폼'],
+    characteristics: ['예시 가격', '장면 연출'],
+    dataOrigin: 'sample',
+  },
+]
+
+// 2차로 추가한 예시 모델 목록 버전. 기존 사용자 데이터에도 한 번만 추가한다.
+const SAMPLE_MODELS_VERSION = 2
+const SAMPLE_MODEL_IDS_V1 = new Set([
+  'sample-model-kling',
+  'sample-model-higgsfield',
+  'sample-model-seedance',
+])
+
 export type DataLoadResult = {
   data: CreditGuardData
   notice: string | null
@@ -280,6 +413,8 @@ function isValidData(value: unknown): value is CreditGuardData {
     !isRecord(value.userSettings) ||
     (value.userSettings.plan !== 'Free' && value.userSettings.plan !== 'Pro') ||
     !isStringArray(value.userSettings.preferredModelIds) ||
+    (value.userSettings.sampleModelsVersion !== undefined &&
+      !isPositiveSafeInteger(value.userSettings.sampleModelsVersion)) ||
     (value.userSettings.promptLengthLimitsByModel !== undefined &&
       !isPositiveIntegerRecord(value.userSettings.promptLengthLimitsByModel)) ||
     (value.exchangeRate !== null && !isExchangeRate(value.exchangeRate))
@@ -414,41 +549,7 @@ function createSampleData(): CreditGuardData {
       },
     ],
     continuityStandards: [],
-    models: [
-      {
-        id: 'sample-model-kling',
-        platformName: 'Kling',
-        modelName: 'Kling 영상 모델 (예시)',
-        videoLengthSeconds: 10,
-        requiredCredits: 30,
-        creditUnitCostKrw: 72,
-        supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리'],
-        characteristics: ['제품 장면', '시네마틱'],
-        dataOrigin: 'sample',
-      },
-      {
-        id: 'sample-model-higgsfield',
-        platformName: 'Higgsfield',
-        modelName: 'Higgsfield 영상 모델 (예시)',
-        videoLengthSeconds: 8,
-        requiredCredits: 24,
-        creditUnitCostKrw: 80,
-        supportedPurposes: ['시네마틱 스토리', '소셜 숏폼'],
-        characteristics: ['카메라 움직임', '짧은 영상'],
-        dataOrigin: 'sample',
-      },
-      {
-        id: 'sample-model-seedance',
-        platformName: 'Seedance 계열',
-        modelName: 'Seedance 영상 모델 (예시)',
-        videoLengthSeconds: 10,
-        requiredCredits: 20,
-        creditUnitCostKrw: 65,
-        supportedPurposes: ['제품·브랜드 홍보', '교육·설명'],
-        characteristics: ['장면 연출', '예시 가격'],
-        dataOrigin: 'sample',
-      },
-    ],
+    models: SAMPLE_MODELS.map((model) => ({ ...model })),
     generationRecords: [
       {
         id: 'sample-generation-001',
@@ -535,6 +636,7 @@ function createSampleData(): CreditGuardData {
       plan: 'Free',
       preferredModelIds: ['sample-model-kling'],
       promptLengthLimitsByModel: {},
+      sampleModelsVersion: SAMPLE_MODELS_VERSION,
     },
     exchangeRate: {
       baseCurrency: 'USD',
@@ -657,6 +759,26 @@ function withBackupNotice(notice: string, backupKey: string | null): string {
     : `${notice} 기존 데이터를 백업하지 못했습니다.`
 }
 
+// 이전 버전에서 저장된 데이터에는 새 예시 모델이 없다. 한 번만 추가하고 버전을 올려서,
+// 사용자가 나중에 예시 모델을 삭제해도 다시 생기지 않게 한다.
+function addNewSampleModels(data: CreditGuardData): CreditGuardData {
+  if ((data.userSettings.sampleModelsVersion ?? 1) >= SAMPLE_MODELS_VERSION) {
+    return data
+  }
+  const existingIds = new Set(data.models.map((model) => model.id))
+  const modelsToAdd = SAMPLE_MODELS.filter(
+    (model) => !SAMPLE_MODEL_IDS_V1.has(model.id) && !existingIds.has(model.id),
+  ).map((model) => ({ ...model }))
+  return {
+    ...data,
+    models: [...data.models, ...modelsToAdd],
+    userSettings: {
+      ...data.userSettings,
+      sampleModelsVersion: SAMPLE_MODELS_VERSION,
+    },
+  }
+}
+
 export function loadAppData(): DataLoadResult {
   let serialized: string | null
 
@@ -700,5 +822,5 @@ export function loadAppData(): DataLoadResult {
     }
   }
 
-  return { data: normalizeDataOrigins(parsed), notice: null }
+  return { data: addNewSampleModels(normalizeDataOrigins(parsed)), notice: null }
 }
