@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   CreditGuardData,
   CreditPackage,
@@ -125,6 +125,8 @@ function CalculatorPage({
   const [expectedGenerationCount, setExpectedGenerationCount] = useState('1')
   const [rateInput, setRateInput] = useState('')
   const [rateSource, setRateSource] = useState<RateSource>('api')
+  // 환율 조회 effect 안에서 최신 입력 방식을 읽기 위한 ref (effect 의존성에 넣지 않기 위해)
+  const rateSourceRef = useRef<RateSource>('api')
   const [rateStatus, setRateStatus] = useState<RateStatus>('loading')
   const [rateError, setRateError] = useState<string | null>(null)
   const [apiRate, setApiRate] = useState<ExchangeRate | null>(null)
@@ -133,6 +135,11 @@ function CalculatorPage({
   const [saveRequested, setSaveRequested] = useState(false)
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
   const [saveMessageIsError, setSaveMessageIsError] = useState(false)
+
+  function changeRateSource(source: RateSource) {
+    rateSourceRef.current = source
+    setRateSource(source)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -159,8 +166,10 @@ function CalculatorPage({
         }
 
         setApiRate(exchangeRate)
-        setRateInput(String(exchangeRate.rate))
-        setRateSource('api')
+        // 사용자가 직접 입력한 환율은 조회 결과로 덮어쓰지 않는다.
+        if (rateSourceRef.current !== 'manual') {
+          setRateInput(String(exchangeRate.rate))
+        }
         setRateStatus('success')
         onExchangeRateLoaded(exchangeRate)
       } catch (error) {
@@ -497,7 +506,7 @@ function CalculatorPage({
                       value={rateInput}
                       onChange={(event) => {
                         setRateInput(event.target.value)
-                        setRateSource('manual')
+                        changeRateSource('manual')
                         setSaveMessage(null)
                       }}
                       aria-invalid={Boolean(rateErrorForForm)}
@@ -507,7 +516,22 @@ function CalculatorPage({
                   <div className="rate-help">
                     {rateSource === 'api' && apiRate
                       ? `Frankfurter 기준일 ${apiRate.referenceDate} · 직접 수정하면 수동 환율로 적용됩니다.`
-                      : '환율 조회에 실패한 경우 영수증 또는 카드사 적용 환율을 입력해 주세요.'}
+                      : rateSource === 'manual' && apiRate
+                        ? '직접 입력한 환율을 적용 중입니다. 환율을 다시 조회해도 입력값은 유지됩니다.'
+                        : '환율 조회에 실패한 경우 영수증 또는 카드사 적용 환율을 입력해 주세요.'}
+                    {rateSource === 'manual' && apiRate && (
+                      <button
+                        className="rate-retry-button"
+                        type="button"
+                        onClick={() => {
+                          setRateInput(String(apiRate.rate))
+                          changeRateSource('api')
+                          setSaveMessage(null)
+                        }}
+                      >
+                        Frankfurter 환율 적용
+                      </button>
+                    )}
                   </div>
                   {rateErrorForForm && <span className="field-error">{rateErrorForForm}</span>}
                 </>
