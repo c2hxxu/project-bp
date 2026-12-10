@@ -350,6 +350,17 @@ function ProjectManagementPage({
                 (failure) => failure.generationRecordId !== record.id,
               )
             : currentData.failureRecords,
+        // 기록의 프로젝트·장면·모델·결과가 바뀌면 연결된 프롬프트 버전과 맞지 않게 된다.
+        // 그대로 두면 다음 실행 때 저장 데이터 검사에 실패하므로 연결만 해제한다.
+        promptVersions: (currentData.promptVersions ?? []).map((version) =>
+          version.generationRecordId === record.id &&
+          (version.projectId !== record.projectId ||
+            version.sceneId !== record.sceneId ||
+            version.modelId !== record.modelId ||
+            version.outcome !== record.outcome)
+            ? { ...version, generationRecordId: null }
+            : version,
+        ),
       }
     })
     setActiveDialog(null)
