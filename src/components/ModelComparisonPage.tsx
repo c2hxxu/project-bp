@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SwipeCarousel from './SwipeCarousel'
 import {
   compareModels,
   MODEL_CONDITIONS,
@@ -412,7 +413,7 @@ function ModelComparisonPage({
 
         {visibleComparisons.length > 0 && (
           <>
-            <div className="model-card-grid">
+            <SwipeCarousel label="모델 비교 카드" className="model-card-grid">
               {visibleComparisons.map((comparison) => {
                 const model = comparison.model
                 const isSample =
@@ -536,7 +537,7 @@ function ModelComparisonPage({
                   </article>
                 )
               })}
-            </div>
+            </SwipeCarousel>
 
             <section className="panel model-comparison-table-panel">
               <div className="panel-heading">

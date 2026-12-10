@@ -4484,9 +4484,85 @@
 }
 
 .model-card-grid {
+  --cards-per-view: 3;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: calc(
+    (100% - (var(--cards-per-view) - 1) * 12px) / var(--cards-per-view)
+  );
   gap: 12px;
+}
+
+/* 가로 스와이프 카드 영역 */
+.swipe-carousel-track {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  padding-bottom: 6px;
+  cursor: grab;
+}
+
+.swipe-carousel-track > * {
+  scroll-snap-align: start;
+}
+
+.swipe-carousel-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  user-select: none;
+}
+
+.swipe-carousel-track:focus-visible {
+  outline: 3px solid rgb(65 127 230 / 35%);
+  outline-offset: 2px;
+}
+
+.swipe-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.swipe-carousel-hint {
+  margin-right: auto;
+  color: #7b8798;
+  font-size: var(--font-size-caption);
+}
+
+.swipe-carousel-button {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d9e0ea;
+  border-radius: 50%;
+  color: #22344f;
+  background: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.swipe-carousel-button:hover:not(:disabled) {
+  border-color: #9bb9e7;
+  background: #f3f7fd;
+}
+
+.swipe-carousel-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-carousel-track {
+    scroll-behavior: auto;
+  }
 }
 
 .model-comparison-card {
@@ -4779,7 +4855,7 @@
 
 @media (max-width: 1100px) {
   .model-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cards-per-view: 2;
   }
 }
 
@@ -4799,9 +4875,13 @@
     padding: 13px;
   }
 
-  .model-card-grid,
   .model-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* 모바일에서는 다음 카드가 살짝 보이게 해서 옆으로 넘길 수 있음을 알린다. */
+  .model-card-grid {
+    grid-auto-columns: 86%;
   }
 
   .model-criteria-grid {
