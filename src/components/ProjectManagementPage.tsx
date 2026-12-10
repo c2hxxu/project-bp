@@ -82,6 +82,8 @@ function ProjectManagementPage({
     data.projects[0]?.id ?? '',
   )
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null)
+  const [pendingRecordSave, setPendingRecordSave] =
+    useState<GenerationRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
   const [actionNotice, setActionNotice] = useState('')
   const firstModel = data.models[0]
@@ -328,6 +330,22 @@ function ProjectManagementPage({
   }
 
   function handleSaveRecord(record: GenerationRecord) {
+    // 성공으로 바꾸면 연결된 실패 기록이 삭제되므로, 저장 전에 확인을 받는다.
+    const linkedFailureCount =
+      record.outcome === 'success'
+        ? data.failureRecords.filter(
+            (failure) => failure.generationRecordId === record.id,
+          ).length
+        : 0
+    if (linkedFailureCount > 0) {
+      setPendingRecordSave(record)
+      return
+    }
+    commitRecordSave(record)
+  }
+
+  function commitRecordSave(record: GenerationRecord) {
+    setPendingRecordSave(null)
     const recordAlreadyExists = data.generationRecords.some(
       (item) => item.id === record.id,
     )
@@ -1113,6 +1131,21 @@ function ProjectManagementPage({
           record={activeDialog.record}
           onSave={handleSaveRecord}
           onClose={() => setActiveDialog(null)}
+        />
+      )}
+      {pendingRecordSave && (
+        <ConfirmDialog
+          title="실패 기록도 함께 삭제할까요?"
+          message="생성 결과를 성공으로 바꾸면 이 기록에 연결된 실패 기록이 삭제됩니다."
+          detail={`실패 기록 ${
+            data.failureRecords.filter(
+              (failure) =>
+                failure.generationRecordId === pendingRecordSave.id,
+            ).length
+          }개의 원인·개선 방안·태그가 함께 삭제되며 되돌릴 수 없습니다.`}
+          confirmLabel="성공으로 저장"
+          onConfirm={() => commitRecordSave(pendingRecordSave)}
+          onCancel={() => setPendingRecordSave(null)}
         />
       )}
       {deleteTarget && deleteDialog && (
