@@ -154,6 +154,7 @@ function App() {
       activeScreen={activeScreen}
       onNavigate={setActiveScreen}
       currentPlan={data.userSettings.plan}
+      onPlanChange={handlePlanChange}
       isSidebarOpen={isSidebarOpen}
       onToggleSidebar={handleSidebarToggle}
       onSidebarOpenChange={handleSidebarOpenChange}

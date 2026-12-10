@@ -7,6 +7,7 @@ type AppShellProps = {
   activeScreen: ScreenId
   onNavigate: (screen: ScreenId) => void
   currentPlan: PlanTier
+  onPlanChange: (plan: PlanTier) => void
   isSidebarOpen: boolean
   onToggleSidebar: () => void
   onSidebarOpenChange: (isOpen: boolean) => void
@@ -97,6 +98,7 @@ function AppShell({
   activeScreen,
   onNavigate,
   currentPlan,
+  onPlanChange,
   isSidebarOpen,
   onToggleSidebar,
   onSidebarOpenChange,
@@ -238,9 +240,25 @@ function AppShell({
               <strong>{currentScreen.label}</strong>
             </div>
           </div>
-          <div className="topbar-status">
-            <span className="status-indicator" />
-            <span>개인 워크스페이스</span>
+          <div className="topbar-trailing">
+            {/* 발표·시연 중 어느 화면에서든 Free와 Pro 체험 모드를 바로 바꿀 수 있는 버튼 */}
+            <div className="plan-switch" role="group" aria-label="요금제 모드 전환">
+              {(['Free', 'Pro'] as const).map((plan) => (
+                <button
+                  key={plan}
+                  type="button"
+                  className={`plan-switch-option${currentPlan === plan ? ' is-active' : ''}`}
+                  aria-pressed={currentPlan === plan}
+                  onClick={() => onPlanChange(plan)}
+                >
+                  {plan}
+                </button>
+              ))}
+            </div>
+            <div className="topbar-status">
+              <span className="status-indicator" />
+              <span>개인 워크스페이스</span>
+            </div>
           </div>
         </header>
         {storageNotice && (

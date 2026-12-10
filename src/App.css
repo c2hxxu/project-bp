@@ -335,6 +335,55 @@
   font-size: var(--font-size-caption);
 }
 
+.topbar-trailing {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.plan-switch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #f3f5f9;
+}
+
+.plan-switch-option {
+  min-width: 54px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #5d6b80;
+  background: transparent;
+  font-size: var(--font-size-caption);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.plan-switch-option:hover:not(.is-active) {
+  color: #22344f;
+}
+
+.plan-switch-option.is-active {
+  color: #fff;
+  background: var(--color-navy);
+  box-shadow: 0 1px 3px rgb(16 29 48 / 18%);
+}
+
+/* 공통 버튼 최소 크기(44px)보다 구체적으로 지정해 알약 모양을 유지한다. */
+.app-shell .plan-switch-option {
+  min-width: 58px;
+  min-height: 34px;
+  padding: 0 14px;
+}
+
+.plan-switch-option:focus-visible {
+  outline: 3px solid rgb(65 127 230 / 35%);
+  outline-offset: 2px;
+}
+
 .topbar-status .status-indicator {
   width: 6px;
   height: 6px;
@@ -3934,7 +3983,17 @@
   }
 
   .topbar-status {
-    font-size: var(--font-size-caption);
+    display: none;
+  }
+
+  /* 좁은 화면에서는 요금제 전환 버튼 자리를 위해 현재 화면 이름만 표시한다. */
+  .breadcrumb > span:not(.breadcrumb-divider),
+  .breadcrumb-divider {
+    display: none;
+  }
+
+  .breadcrumb > strong {
+    white-space: nowrap;
   }
 
   .page-content {
