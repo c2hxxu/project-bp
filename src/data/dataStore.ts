@@ -626,6 +626,37 @@ function normalizeDataOrigins(data: CreditGuardData): CreditGuardData {
   }
 }
 
+export const BACKUP_STORAGE_KEY_PREFIX = 'creditguard:data:v1:backup:'
+
+// 샘플 데이터로 초기화하면 App의 저장 effect가 곧바로 STORAGE_KEY를 덮어쓴다.
+// 그 전에 원래 문자열을 별도 키에 남겨 두어야 데이터를 되살릴 수 있다.
+function backupRawData(serialized: string): string | null {
+  const backupKey = `${BACKUP_STORAGE_KEY_PREFIX}${new Date().toISOString()}`
+  try {
+    // 같은 내용이 이미 백업돼 있으면 (개발 모드의 StrictMode 이중 실행 등) 다시 만들지 않는다.
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index)
+      if (
+        key?.startsWith(BACKUP_STORAGE_KEY_PREFIX) &&
+        localStorage.getItem(key) === serialized
+      ) {
+        return key
+      }
+    }
+
+    localStorage.setItem(backupKey, serialized)
+    return backupKey
+  } catch {
+    return null
+  }
+}
+
+function withBackupNotice(notice: string, backupKey: string | null): string {
+  return backupKey
+    ? `${notice} 기존 데이터는 브라우저 저장소의 "${backupKey}" 키에 백업했습니다.`
+    : `${notice} 기존 데이터를 백업하지 못했습니다.`
+}
+
 export function loadAppData(): DataLoadResult {
   let serialized: string | null
 
@@ -648,7 +679,10 @@ export function loadAppData(): DataLoadResult {
   } catch {
     return {
       data: createSampleData(),
-      notice: '저장 데이터 형식을 읽지 못해 샘플 데이터로 초기화했습니다.',
+      notice: withBackupNotice(
+        '저장 데이터 형식을 읽지 못해 샘플 데이터로 초기화했습니다.',
+        backupRawData(serialized),
+      ),
     }
   }
 
@@ -659,7 +693,10 @@ export function loadAppData(): DataLoadResult {
         : undefined
     return {
       data: createSampleData(),
-      notice: noticeForInvalidData(dataOrigin),
+      notice: withBackupNotice(
+        noticeForInvalidData(dataOrigin),
+        backupRawData(serialized),
+      ),
     }
   }
 
