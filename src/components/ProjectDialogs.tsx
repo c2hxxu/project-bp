@@ -70,7 +70,7 @@ export function ProjectDialog({ project, onSave, onClose }: ProjectDialogProps) 
       name: name.trim(),
       totalBudgetKrw: Number(budget),
       createdAt: project?.createdAt ?? getLocalDate(),
-      dataOrigin: 'user',
+      dataOrigin: project?.dataOrigin ?? 'user',
     })
   }
 
@@ -225,7 +225,7 @@ export function SceneDialog({
       allocatedBudgetKrw: canAllocateBudget
         ? Number(budget)
         : scene?.allocatedBudgetKrw ?? 0,
-      dataOrigin: 'user',
+      dataOrigin: scene?.dataOrigin ?? 'user',
     }, canAllocateBudget && useWeightedAllocation)
   }
 
@@ -519,7 +519,7 @@ export function GenerationRecordDialog({
       appliedUnitPriceKrw: parsedUnitPrice,
       costKrw: estimatedCost,
       outcome,
-      dataOrigin: 'user',
+      dataOrigin: record?.dataOrigin ?? 'user',
     })
   }
 
