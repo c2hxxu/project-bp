@@ -15,9 +15,9 @@ import type {
 export const STORAGE_KEY = 'creditguard:data:v1'
 
 const SAMPLE_MODEL_PURPOSES: Record<string, string[]> = {
-  'sample-model-kling': ['제품·브랜드 홍보', '시네마틱 스토리'],
-  'sample-model-higgsfield': ['시네마틱 스토리', '소셜 숏폼'],
-  'sample-model-seedance': ['제품·브랜드 홍보', '교육·설명'],
+  'sample-model-kling': ['제품·브랜드 홍보', '시네마틱 스토리', '애니메이션·캐릭터'],
+  'sample-model-higgsfield': ['시네마틱 스토리', '소셜 숏폼', '뮤직비디오·아트'],
+  'sample-model-seedance': ['제품·브랜드 홍보', '교육·설명', '뮤직비디오·아트'],
 }
 
 // 예시 모델 목록. 가격·버전은 공식 가격표로 확인한 값이 아니므로 모두 "(예시)"로 표시한다.
@@ -29,7 +29,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 10,
     requiredCredits: 30,
     creditUnitCostKrw: 72,
-    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리'],
+    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리', '애니메이션·캐릭터'],
     characteristics: ['제품 장면', '시네마틱'],
     dataOrigin: 'sample',
   },
@@ -40,7 +40,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 8,
     requiredCredits: 24,
     creditUnitCostKrw: 80,
-    supportedPurposes: ['시네마틱 스토리', '소셜 숏폼'],
+    supportedPurposes: ['시네마틱 스토리', '소셜 숏폼', '뮤직비디오·아트'],
     characteristics: ['카메라 움직임', '짧은 영상'],
     dataOrigin: 'sample',
   },
@@ -51,7 +51,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 10,
     requiredCredits: 20,
     creditUnitCostKrw: 65,
-    supportedPurposes: ['제품·브랜드 홍보', '교육·설명'],
+    supportedPurposes: ['제품·브랜드 홍보', '교육·설명', '뮤직비디오·아트'],
     characteristics: ['장면 연출', '예시 가격'],
     dataOrigin: 'sample',
   },
@@ -62,7 +62,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 8,
     requiredCredits: 100,
     creditUnitCostKrw: 40,
-    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리'],
+    supportedPurposes: ['제품·브랜드 홍보', '시네마틱 스토리', '뮤직비디오·아트'],
     characteristics: ['시네마틱', '장면 연출', '인물 일관성'],
     dataOrigin: 'sample',
   },
@@ -73,7 +73,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 10,
     requiredCredits: 120,
     creditUnitCostKrw: 18,
-    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보'],
+    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보', '뮤직비디오·아트'],
     characteristics: ['카메라 움직임', '시네마틱', '장면 연출'],
     dataOrigin: 'sample',
   },
@@ -84,7 +84,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 6,
     requiredCredits: 25,
     creditUnitCostKrw: 40,
-    supportedPurposes: ['소셜 숏폼', '교육·설명'],
+    supportedPurposes: ['소셜 숏폼', '교육·설명', '애니메이션·캐릭터'],
     characteristics: ['짧은 영상', '인물 일관성'],
     dataOrigin: 'sample',
   },
@@ -95,7 +95,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 10,
     requiredCredits: 800,
     creditUnitCostKrw: 4,
-    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보'],
+    supportedPurposes: ['시네마틱 스토리', '제품·브랜드 홍보', '뮤직비디오·아트'],
     characteristics: ['시네마틱', '카메라 움직임'],
     dataOrigin: 'sample',
   },
@@ -106,7 +106,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 5,
     requiredCredits: 10,
     creditUnitCostKrw: 23,
-    supportedPurposes: ['소셜 숏폼'],
+    supportedPurposes: ['소셜 숏폼', '애니메이션·캐릭터'],
     characteristics: ['짧은 영상'],
     dataOrigin: 'sample',
   },
@@ -117,7 +117,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 8,
     requiredCredits: 60,
     creditUnitCostKrw: 6,
-    supportedPurposes: ['소셜 숏폼', '제품·브랜드 홍보'],
+    supportedPurposes: ['소셜 숏폼', '제품·브랜드 홍보', '애니메이션·캐릭터'],
     characteristics: ['짧은 영상', '제품 장면'],
     dataOrigin: 'sample',
   },
@@ -128,7 +128,7 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 16,
     requiredCredits: 40,
     creditUnitCostKrw: 30,
-    supportedPurposes: ['시네마틱 스토리', '교육·설명'],
+    supportedPurposes: ['시네마틱 스토리', '교육·설명', '애니메이션·캐릭터'],
     characteristics: ['장면 연출', '인물 일관성'],
     dataOrigin: 'sample',
   },
@@ -139,15 +139,16 @@ const SAMPLE_MODELS: AIModel[] = [
     videoLengthSeconds: 10,
     requiredCredits: 10,
     creditUnitCostKrw: 100,
-    supportedPurposes: ['교육·설명', '소셜 숏폼'],
+    supportedPurposes: ['교육·설명', '소셜 숏폼', '애니메이션·캐릭터'],
     characteristics: ['예시 가격', '장면 연출'],
     dataOrigin: 'sample',
   },
 ]
 
-// 2차로 추가한 예시 모델 목록 버전. 기존 사용자 데이터에도 한 번만 추가한다.
-const SAMPLE_MODELS_VERSION = 2
-const SAMPLE_MODEL_IDS_V1 = new Set([
+// 예시 모델 목록 버전. 기존 사용자 데이터에도 한 번만 반영한다.
+// 2: 예시 모델 8개 추가, 3: 제작 목적 2개(뮤직비디오·아트, 애니메이션·캐릭터) 추가
+const SAMPLE_MODELS_VERSION = 3
+export const SAMPLE_MODEL_IDS_V1 = new Set([
   'sample-model-kling',
   'sample-model-higgsfield',
   'sample-model-seedance',
@@ -762,16 +763,38 @@ function withBackupNotice(notice: string, backupKey: string | null): string {
 // 이전 버전에서 저장된 데이터에는 새 예시 모델이 없다. 한 번만 추가하고 버전을 올려서,
 // 사용자가 나중에 예시 모델을 삭제해도 다시 생기지 않게 한다.
 function addNewSampleModels(data: CreditGuardData): CreditGuardData {
-  if ((data.userSettings.sampleModelsVersion ?? 1) >= SAMPLE_MODELS_VERSION) {
+  const version = data.userSettings.sampleModelsVersion ?? 1
+  if (version >= SAMPLE_MODELS_VERSION) {
     return data
   }
-  const existingIds = new Set(data.models.map((model) => model.id))
-  const modelsToAdd = SAMPLE_MODELS.filter(
-    (model) => !SAMPLE_MODEL_IDS_V1.has(model.id) && !existingIds.has(model.id),
-  ).map((model) => ({ ...model }))
+  let models = data.models
+  if (version < 2) {
+    const existingIds = new Set(models.map((model) => model.id))
+    const modelsToAdd = SAMPLE_MODELS.filter(
+      (model) => !SAMPLE_MODEL_IDS_V1.has(model.id) && !existingIds.has(model.id),
+    ).map((model) => ({ ...model }))
+    models = [...models, ...modelsToAdd]
+  }
+  if (version < 3) {
+    // 새 제작 목적을 예시 모델에만 덧붙인다. 사용자가 만든 모델은 건드리지 않는다.
+    const sampleById = new Map(SAMPLE_MODELS.map((model) => [model.id, model]))
+    models = models.map((model) => {
+      const sample = sampleById.get(model.id)
+      if (!sample || model.dataOrigin !== 'sample') {
+        return model
+      }
+      const purposes = new Set(model.supportedPurposes ?? [])
+      for (const purpose of sample.supportedPurposes ?? []) {
+        if (purpose === '뮤직비디오·아트' || purpose === '애니메이션·캐릭터') {
+          purposes.add(purpose)
+        }
+      }
+      return { ...model, supportedPurposes: [...purposes] }
+    })
+  }
   return {
     ...data,
-    models: [...data.models, ...modelsToAdd],
+    models,
     userSettings: {
       ...data.userSettings,
       sampleModelsVersion: SAMPLE_MODELS_VERSION,

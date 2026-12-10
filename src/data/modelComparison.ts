@@ -5,6 +5,8 @@ export const MODEL_PURPOSES = [
   '시네마틱 스토리',
   '소셜 숏폼',
   '교육·설명',
+  '뮤직비디오·아트',
+  '애니메이션·캐릭터',
 ] as const
 
 export const MODEL_CONDITIONS = [
