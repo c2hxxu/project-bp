@@ -4179,7 +4179,8 @@
     letter-spacing: -0.5px;
   }
 
-  .basic-cost-report-grid article.failure-cost > strong {
+  .basic-cost-report-grid article.failure-cost > strong,
+  .basic-cost-report-grid article.over-budget > strong {
     color: #c24f51;
   }
 

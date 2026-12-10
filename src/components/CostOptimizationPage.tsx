@@ -615,12 +615,21 @@ function BasicCostReport({
   data,
   onNavigate,
 }: CostOptimizationPageProps) {
-  const userRecords = data.generationRecords.filter(
-    (record) => (record.dataOrigin ?? data.dataOrigin) === 'user',
-  )
   const userProjects = data.projects.filter(
     (project) => (project.dataOrigin ?? data.dataOrigin) === 'user',
   )
+  const userProjectIds = new Set(userProjects.map((project) => project.id))
+  // 예산과 비용을 같은 범위(사용자 프로젝트)로 맞춰야 잔액이 의미가 있다.
+  const userRecords = data.generationRecords.filter(
+    (record) =>
+      (record.dataOrigin ?? data.dataOrigin) === 'user' &&
+      userProjectIds.has(record.projectId),
+  )
+  const excludedRecordCount = data.generationRecords.filter(
+    (record) =>
+      (record.dataOrigin ?? data.dataOrigin) === 'user' &&
+      !userProjectIds.has(record.projectId),
+  ).length
   const totalCost = userRecords.reduce((total, record) => total + record.costKrw, 0)
   const failureCost = userRecords
     .filter((record) => record.outcome === 'failure')
@@ -629,6 +638,8 @@ function BasicCostReport({
     (total, project) => total + project.totalBudgetKrw,
     0,
   )
+  const remainingBudget = totalBudget - totalCost
+  const isOverBudget = remainingBudget < 0
 
   return (
     <section className="panel basic-cost-report">
@@ -638,10 +649,15 @@ function BasicCostReport({
             <span className="eyebrow-line" /> BASIC COST REPORT
           </div>
           <h2>기본 비용 요약 · 내 기록</h2>
-          <p>생성 기록에서 실제 사용자 데이터만 합산하며, 실패 기록 비용은 중복 합산하지 않습니다.</p>
+          <p>내가 만든 프로젝트의 예산과 그 프로젝트의 생성 기록만 합산하며, 실패 기록 비용은 중복 합산하지 않습니다.</p>
+          {excludedRecordCount > 0 && (
+            <p>
+              샘플 프로젝트에 저장한 내 생성 기록 {excludedRecordCount}건은 예산과 비교할 수 없어 이 요약에서 제외했습니다.
+            </p>
+          )}
         </div>
       </div>
-      {userRecords.length > 0 || userProjects.length > 0 ? (
+      {userProjects.length > 0 ? (
         <div className="basic-cost-report-grid">
           <article>
             <span>프로젝트 예산</span>
@@ -658,9 +674,13 @@ function BasicCostReport({
             <strong>{formatKrw(failureCost)}</strong>
             <small>실패한 생성 기록 기준</small>
           </article>
-          <article>
+          <article className={isOverBudget ? 'over-budget' : undefined}>
             <span>예산 잔액</span>
-            <strong>{formatKrw(totalBudget - totalCost)}</strong>
+            <strong>
+              {isOverBudget
+                ? `초과 ${formatKrw(Math.abs(remainingBudget))}`
+                : formatKrw(remainingBudget)}
+            </strong>
             <small>프로젝트 예산 합계 - 생성 비용</small>
           </article>
         </div>
