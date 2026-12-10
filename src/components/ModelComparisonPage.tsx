@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SwipeCarousel from './SwipeCarousel'
+import { SAMPLE_MODEL_IDS_V1 } from '../data/dataStore'
 import {
   compareModels,
   MODEL_CONDITIONS,
@@ -85,9 +86,16 @@ function ModelComparisonPage({
   const filteredComparisons = withinBudgetOnly
     ? comparisons.filter((comparison) => comparison.withinBudget)
     : comparisons
+  // Free 기본 비교는 처음부터 있던 예시 모델(Kling·Higgsfield·Seedance)과 사용자가 직접 추가한 모델만 대상으로 한다.
+  // 나중에 추가한 예시 모델은 Pro 확장 비교에서 보여 준다.
+  const freeComparisons = filteredComparisons.filter(
+    (comparison) =>
+      (comparison.model.dataOrigin ?? data.dataOrigin) !== 'sample' ||
+      SAMPLE_MODEL_IDS_V1.has(comparison.model.id),
+  )
   const visibleComparisons =
     currentPlan === 'Free'
-      ? filteredComparisons.slice(0, 3)
+      ? freeComparisons.slice(0, 3)
       : filteredComparisons
   const comparisonLimitApplied =
     currentPlan === 'Free' && filteredComparisons.length > visibleComparisons.length
@@ -238,8 +246,8 @@ function ModelComparisonPage({
       {currentPlan === 'Free' && (
         <ProFeatureNotice
           compact
-          title="Free 기본 비교는 비용이 낮은 모델 최대 3개를 표시합니다."
-          description="저장된 전체 모델의 확장 비교와 추천을 이용하려면 Pro 체험 모드로 전환하세요."
+          title="Free 기본 비교는 Kling·Higgsfield·Seedance와 직접 추가한 모델 중 최대 3개를 표시합니다."
+          description="Veo·Runway·Luma 등 추가 모델까지 비교하고 추천받으려면 Pro 체험 모드로 전환하세요."
           onNavigate={onNavigate}
         />
       )}
@@ -259,7 +267,7 @@ function ModelComparisonPage({
               value={purpose}
               onChange={(event) => setPurpose(event.target.value)}
             >
-              <option value="">전체 목적</option>
+              <option value="">목적을 선택해 주세요</option>
               {MODEL_PURPOSES.map((item) => (
                 <option key={item} value={item}>
                   {item}
