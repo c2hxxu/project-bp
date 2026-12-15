@@ -1,4 +1,5 @@
 export type ScreenId =
+  | 'home'
   | 'dashboard'
   | 'calculator'
   | 'projects'
@@ -7,6 +8,7 @@ export type ScreenId =
   | 'failure-log'
   | 'optimization'
   | 'plans'
+  | 'profile'
 
 export type ScreenDefinition = {
   id: ScreenId
@@ -17,20 +19,23 @@ export type ScreenDefinition = {
   plannedItems?: string[]
 }
 
+export type ScreenGroup = {
+  label: string
+  screenIds: ScreenId[]
+}
+
 export const screens: ScreenDefinition[] = [
+  {
+    id: 'home',
+    label: '홈',
+    title: '홈',
+    description: 'CreditGuard의 주요 기능과 제작 현황을 확인하세요.',
+  },
   {
     id: 'dashboard',
     label: '대시보드',
     title: '대시보드',
     description: '제작 비용과 프로젝트 예산을 한눈에 확인하세요.',
-  },
-  {
-    id: 'calculator',
-    label: '크레딧 계산기',
-    title: '크레딧 계산기',
-    description: '크레딧 구매 비용과 생성 비용을 원화 기준으로 확인합니다.',
-    featureIds: ['FR-01'],
-    plannedItems: ['Frankfurter 환율 조회 및 원화 환산', '크레딧당 비용과 생성 예상 비용 계산'],
   },
   {
     id: 'projects',
@@ -43,6 +48,14 @@ export const screens: ScreenDefinition[] = [
       '예산 잔액 표시 및 초과 경고',
       '프로젝트 기준을 활용한 장면 연속성 검사',
     ],
+  },
+  {
+    id: 'calculator',
+    label: '크레딧 계산기',
+    title: '크레딧 계산기',
+    description: '크레딧 구매 비용과 생성 비용을 원화 기준으로 확인합니다.',
+    featureIds: ['FR-01'],
+    plannedItems: ['Frankfurter 환율 조회 및 원화 환산', '크레딧당 비용과 생성 예상 비용 계산'],
   },
   {
     id: 'models',
@@ -86,4 +99,23 @@ export const screens: ScreenDefinition[] = [
     title: '요금제',
     description: 'CreditGuard의 무료 및 Pro 요금제 구성을 확인합니다.',
   },
+  {
+    id: 'profile',
+    label: '마이페이지',
+    title: '마이페이지',
+    description: '브라우저에 저장되는 사용자 환경 설정을 관리합니다.',
+  },
+]
+
+export const screenGroups: ScreenGroup[] = [
+  { label: '서비스', screenIds: ['home', 'dashboard'] },
+  {
+    label: '제작 및 비용 관리',
+    screenIds: ['projects', 'calculator', 'models'],
+  },
+  {
+    label: '생성 실패 예방',
+    screenIds: ['prompt-check', 'failure-log', 'optimization'],
+  },
+  { label: '내 계정 및 설정', screenIds: ['plans', 'profile'] },
 ]

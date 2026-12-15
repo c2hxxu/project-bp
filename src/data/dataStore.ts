@@ -9,6 +9,7 @@ import type {
   PromptVersion,
   Project,
   SavedContinuityAnalysis,
+  SharedAppData,
   Scene,
   SceneContinuityStandard,
 } from '../types'
@@ -541,7 +542,25 @@ function isValidData(value: unknown): value is CreditGuardData {
   )
 }
 
-function createSampleData(): CreditGuardData {
+export function isValidCreditGuardData(
+  value: unknown,
+): value is CreditGuardData {
+  return isValidData(value)
+}
+
+export function isValidSharedAppData(
+  value: unknown,
+): value is SharedAppData {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.models) &&
+    value.models.every(isAIModel) &&
+    hasUniqueIds(value.models) &&
+    (value.exchangeRate === null || isExchangeRate(value.exchangeRate))
+  )
+}
+
+export function createSampleData(): CreditGuardData {
   const today = new Date().toISOString().slice(0, 10)
 
   return {

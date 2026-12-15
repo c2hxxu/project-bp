@@ -2,7 +2,9 @@ export type Importance = 'low' | 'medium' | 'high' | 'very-high'
 export type GenerationOutcome = 'success' | 'failure'
 export type PaymentCurrency = 'USD' | 'KRW'
 export type PlanTier = 'Free' | 'Pro'
+export type FontSizePreference = 'default' | 'large' | 'largest'
 export type DataOrigin = 'sample' | 'user'
+export type TrialProfileKind = 'personal' | 'demo'
 export type FailureType =
   | '인물 외형 불일치'
   | '의상 변경'
@@ -151,6 +153,27 @@ export interface UserSettings {
   preferredModelIds: string[]
   promptLengthLimitsByModel?: Record<string, number>
   sampleModelsVersion?: number
+}
+
+export interface LocalUserPreferences {
+  monthlyBudgetKrw: number | null
+  preferredPlatform: string
+  fontSize: FontSizePreference
+}
+
+export interface TrialProfile {
+  id: string
+  nickname: string
+  createdAt: string
+  lastLoginAt: string
+  kind: TrialProfileKind
+}
+
+export type UserWorkspaceData = Omit<CreditGuardData, 'models' | 'exchangeRate'>
+
+export interface SharedAppData {
+  models: AIModel[]
+  exchangeRate: ExchangeRate | null
 }
 
 export interface ExchangeRate {
