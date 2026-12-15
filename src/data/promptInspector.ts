@@ -687,15 +687,17 @@ export function inspectPrompt(
   const selectedModelTooShort =
     input.modelVideoLengthSeconds !== null &&
     input.desiredVideoLengthSeconds > input.modelVideoLengthSeconds
+  // 프롬프트 속 시간 표현은 전체 영상 길이·장면 길이·대사 발화 길이 등 의미가 다를 수 있어
+  // 숫자가 다르다는 이유만으로 위험으로 확정하지 않고 사용자 확인 필요로 둔다.
   const durationStatus =
     durationMismatch || distinctDurations.length > 1
-      ? 'risk'
+      ? 'review'
       : targetDurationMatches.length > 0 && !selectedModelTooShort
         ? 'pass'
         : 'review'
   const durationReason =
     durationMismatch || distinctDurations.length > 1
-      ? `선택 길이 ${input.desiredVideoLengthSeconds}초와 다른 길이 표현이 함께 확인되었습니다: ${durationExpressions.map((expression) => expression.text).join(', ')}.`
+      ? `선택 길이 ${input.desiredVideoLengthSeconds}초와 다른 시간 표현이 함께 있습니다: ${durationExpressions.map((expression) => expression.text).join(', ')}. 장면 길이나 대사 길이일 수 있어 규칙만으로는 의미를 확정할 수 없습니다.`
       : selectedModelTooShort
         ? `희망 길이 ${input.desiredVideoLengthSeconds}초가 선택 모델 정보의 ${input.modelVideoLengthSeconds}초보다 깁니다. 모델의 실제 지원 길이를 확인하세요.`
         : targetDurationMatches.length > 0
@@ -707,7 +709,9 @@ export function inspectPrompt(
       '영상 길이 명시',
       durationStatus,
       durationReason,
-      `${input.desiredVideoLengthSeconds}초 길이를 프롬프트에 명시하고, 선택한 모델이 해당 길이를 지원하는지 확인해 주세요.`,
+      durationMismatch || distinctDurations.length > 1
+        ? `각 시간 표현이 전체 영상 길이인지, 장면·대사 길이인지 확인하고 전체 길이는 ${input.desiredVideoLengthSeconds}초로 명확히 적어 주세요.`
+        : `${input.desiredVideoLengthSeconds}초 길이를 프롬프트에 명시하고, 선택한 모델이 해당 길이를 지원하는지 확인해 주세요.`,
       durationMismatch || distinctDurations.length > 1
         ? durationExpressions.map((expression) => expression.text)
         : [],
