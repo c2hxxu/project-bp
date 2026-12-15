@@ -40,6 +40,27 @@ const STATUS_LABELS: Record<BudgetStatus, string> = {
 // 차트에는 최근 날짜부터 최대 14일만 표시합니다.
 const MAX_CHART_DAYS = 14
 
+// 기록이 2일 미만일 때 보여 주는 예시 그래프 값입니다. 실제 기록이 아니며 화면에 '예시'로 표시합니다.
+const EXAMPLE_DAILY_COSTS: { successKrw: number; failedKrw: number }[] = [
+  { successKrw: 28000, failedKrw: 6500 },
+  { successKrw: 41200, failedKrw: 12300 },
+  { successKrw: 35600, failedKrw: 18900 },
+  { successKrw: 22400, failedKrw: 4000 },
+  { successKrw: 48900, failedKrw: 21500 },
+  { successKrw: 39800, failedKrw: 15200 },
+  { successKrw: 39300, failedKrw: 8300 },
+]
+
+function createExampleDailyCosts(today: Date = new Date()) {
+  return EXAMPLE_DAILY_COSTS.map((item, index) => {
+    const date = new Date(today)
+    date.setDate(date.getDate() - (EXAMPLE_DAILY_COSTS.length - 1 - index))
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return { ...item, date: `${date.getFullYear()}-${month}-${day}` }
+  })
+}
+
 function formatKrw(amount: number): string {
   return new Intl.NumberFormat('ko-KR', {
     style: 'currency',
@@ -239,12 +260,16 @@ function DashboardPage({ data, onNavigate }: DashboardPageProps) {
   ]
 
   // 날짜별 비용 차트
-  const chartDays = analysis.dailyCosts.slice(-MAX_CHART_DAYS)
+  const recordedDays = analysis.dailyCosts.slice(-MAX_CHART_DAYS)
+  const hasChart =
+    recordedDays.length >= 2 &&
+    recordedDays.some((day) => day.successKrw + day.failedKrw > 0)
+  const isExampleChart = !hasChart
+  const chartDays = hasChart ? recordedDays : createExampleDailyCosts()
   const chartMaximum = Math.max(
     ...chartDays.map((day) => day.successKrw + day.failedKrw),
-    0,
+    1,
   )
-  const hasChart = chartDays.length >= 2 && chartMaximum > 0
   const modelCostMaximum = Math.max(
     ...analysis.modelCosts.map((item) => item.costKrw),
     0,
@@ -337,9 +362,19 @@ function DashboardPage({ data, onNavigate }: DashboardPageProps) {
               <span><i className="is-failure" />실패 비용</span>
             </div>
           </div>
-          {hasChart ? (
-            <>
-              <div className="cg-bar-chart">
+          {isExampleChart && (
+            <div className="cg-example-note" role="note">
+              <span className="cg-example-badge">예시 그래프</span>
+              <span>
+                실제 기록이 아닌 화면 예시입니다.{' '}
+                {analysis.records.length === 0
+                  ? `${periodLabel}에 저장된 생성 기록이 없습니다.`
+                  : `서로 다른 날짜의 생성 기록이 2일 이상 쌓이면 내 기록으로 바뀝니다. (현재 ${analysis.dailyCosts.length}일 · ${formatKrw(analysis.totalCostKrw)})`}
+              </span>
+            </div>
+          )}
+          <>
+              <div className={`cg-bar-chart${isExampleChart ? ' is-example' : ''}`}>
                 {chartDays.map((day) => {
                   const total = day.successKrw + day.failedKrw
                   return (
@@ -347,7 +382,7 @@ function DashboardPage({ data, onNavigate }: DashboardPageProps) {
                       className="cg-bar-column"
                       key={day.date}
                       role="img"
-                      aria-label={`${formatChartDate(day.date)} 정상 ${formatKrw(day.successKrw)}, 실패 ${formatKrw(day.failedKrw)}`}
+                      aria-label={`${isExampleChart ? '예시 · ' : ''}${formatChartDate(day.date)} 정상 ${formatKrw(day.successKrw)}, 실패 ${formatKrw(day.failedKrw)}`}
                     >
                       <span className="cg-bar-total">{formatShortKrw(total)}</span>
                       <div
@@ -372,32 +407,27 @@ function DashboardPage({ data, onNavigate }: DashboardPageProps) {
                   <span key={day.date}>{formatChartDate(day.date)}</span>
                 ))}
               </div>
-              <div className="cg-chart-summary">
-                <span>
-                  기간 합계 <strong>{formatKrw(analysis.totalCostKrw)}</strong>
-                </span>
-                <span>
-                  실패 비용 <strong className="is-failure">{formatKrw(analysis.failedCostKrw)}</strong>
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="cg-empty">
-              <strong>그래프를 그릴 기록이 부족합니다</strong>
-              <span>
-                {analysis.records.length === 0
-                  ? `${periodLabel}에 저장된 생성 기록이 없습니다.`
-                  : `서로 다른 날짜의 생성 기록이 2일 이상 있으면 비용 추이를 보여 드립니다. (현재 ${analysis.dailyCosts.length}일 · ${formatKrw(analysis.totalCostKrw)})`}
-              </span>
-              <button
-                className="cg-link-button"
-                type="button"
-                onClick={() => onNavigate('projects')}
-              >
-                생성 결과 기록하기 →
-              </button>
-            </div>
-          )}
+              {isExampleChart ? (
+                <div className="cg-chart-summary">
+                  <button
+                    className="cg-link-button"
+                    type="button"
+                    onClick={() => onNavigate('projects')}
+                  >
+                    생성 결과 기록하기 →
+                  </button>
+                </div>
+              ) : (
+                <div className="cg-chart-summary">
+                  <span>
+                    기간 합계 <strong>{formatKrw(analysis.totalCostKrw)}</strong>
+                  </span>
+                  <span>
+                    실패 비용 <strong className="is-failure">{formatKrw(analysis.failedCostKrw)}</strong>
+                  </span>
+                </div>
+              )}
+          </>
         </article>
 
         <article className="cg-card">

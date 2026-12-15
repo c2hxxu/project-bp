@@ -11366,3 +11366,36 @@ button.workflow-step:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 예시 그래프 (기록 부족 시) */
+.app-shell .cg-example-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px dashed #fdba74;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.app-shell .cg-example-badge {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.app-shell .cg-bar-chart.is-example .cg-bar-stack {
+  opacity: 0.45;
+}
+
+.app-shell .cg-bar-chart.is-example .cg-bar-total {
+  color: var(--color-text-muted);
+}
