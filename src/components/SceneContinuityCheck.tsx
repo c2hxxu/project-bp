@@ -521,6 +521,9 @@ function SceneContinuityCheck({
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [manualKey, setManualKey] = useState(0)
+  const [inputCollapsed, setInputCollapsed] = useState(savedAnalysis !== undefined)
+  const [analysisRun, setAnalysisRun] = useState(0)
+  const isInputCollapsed = inputCollapsed && analysis !== null && mode !== 'manual'
   const isStale = analysis !== null && analysis.method === 'rule' && analysis.analyzedText !== promptText
 
   function runAnalysis(byBlankLines = false) {
@@ -536,6 +539,9 @@ function SceneContinuityCheck({
       analyzedText: promptText,
     })
     setNotice(null)
+    setAnalysisRun((current) => current + 1)
+    // 장면 구분이 불명확하면 안내와 '빈 줄 기준 나누기'가 보이도록 입력 영역을 펼쳐 둔다.
+    setInputCollapsed(result.markerFound && result.scenes.length >= 2)
   }
 
   function requestSave() {
@@ -622,7 +628,12 @@ function SceneContinuityCheck({
             aria-selected={mode === item.id}
             aria-controls={`continuity-mode-panel-${item.id}`}
             tabIndex={mode === item.id ? 0 : -1}
-            onClick={() => setMode(item.id)}
+            onClick={() => {
+              if (item.id !== mode) {
+                setInputCollapsed(false)
+              }
+              setMode(item.id)
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
                 return
@@ -630,6 +641,7 @@ function SceneContinuityCheck({
               const index = CHECK_MODES.findIndex((candidate) => candidate.id === mode)
               const offset = event.key === 'ArrowRight' ? 1 : -1
               const next = CHECK_MODES[(index + offset + CHECK_MODES.length) % CHECK_MODES.length]
+              setInputCollapsed(false)
               setMode(next.id)
               document.getElementById(`continuity-mode-${next.id}`)?.focus()
             }}
@@ -661,11 +673,63 @@ function SceneContinuityCheck({
         />
       </div>
 
+      {mode !== 'manual' && analysis && (
+        <div className="continuity-input-toggle-row">
+          {isInputCollapsed ? (
+            <div className="continuity-input-collapsed-bar">
+              <dl>
+                <div>
+                  <dt>분석 방식</dt>
+                  <dd>{analysis.method === 'rule' ? '규칙 기반 분석' : '외부 AI 결과 반영'}</dd>
+                </div>
+                <div>
+                  <dt>분석 장면</dt>
+                  <dd>{analysis.scenes.length}개</dd>
+                </div>
+                <div>
+                  <dt>전체 프롬프트</dt>
+                  <dd>{promptText.length.toLocaleString('ko-KR')}자</dd>
+                </div>
+              </dl>
+              <div className="continuity-input-collapsed-actions">
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  aria-expanded={false}
+                  onClick={() => setInputCollapsed(false)}
+                >
+                  입력 영역 펼치기
+                </button>
+                {mode === 'auto' && (
+                  <button
+                    className="button button-primary"
+                    type="button"
+                    onClick={() => runAnalysis(false)}
+                    disabled={!promptText.trim()}
+                  >
+                    다시 분석하기
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <button
+              className="button button-secondary continuity-collapse-button"
+              type="button"
+              aria-expanded
+              onClick={() => setInputCollapsed(true)}
+            >
+              입력 영역 접기
+            </button>
+          )}
+        </div>
+      )}
+
       <div
         id="continuity-mode-panel-auto"
         role="tabpanel"
         aria-labelledby="continuity-mode-auto"
-        hidden={mode !== 'auto'}
+        hidden={mode !== 'auto' || isInputCollapsed}
       >
         <PromptInputPanel
           promptText={promptText}
@@ -681,7 +745,7 @@ function SceneContinuityCheck({
         id="continuity-mode-panel-external"
         role="tabpanel"
         aria-labelledby="continuity-mode-external"
-        hidden={mode !== 'external'}
+        hidden={mode !== 'external' || isInputCollapsed}
       >
         <ExternalAIPanel
           promptText={promptText}
@@ -698,6 +762,8 @@ function SceneContinuityCheck({
               analyzedText: promptText,
             })
             setNotice(null)
+            setAnalysisRun((current) => current + 1)
+            setInputCollapsed(true)
           }}
         />
       </div>
@@ -710,7 +776,7 @@ function SceneContinuityCheck({
             </p>
           )}
           <AnalysisResults
-            key={`${analysis.method}-${analysis.analyzedText.length}-${analysis.scenes.length}`}
+            key={analysisRun}
             analysis={analysis}
             onChange={(next) => {
               setAnalysis(next)

@@ -380,6 +380,16 @@ function matchesIssue(row: ComparisonRow, issue: ExternalIssue): boolean {
   return true
 }
 
+type ResultTab = 'table' | 'scenes' | 'external' | 'project'
+
+const ROW_ORDER: Record<ContinuityStatus, number> = {
+  불일치: 0,
+  '사용자 확인 필요': 1,
+  '정보 누락': 2,
+  '의도된 연출 변화': 3,
+  일치: 4,
+}
+
 type AnalysisResultsProps = {
   analysis: BulkAnalysisState
   onChange: (analysis: BulkAnalysisState) => void
@@ -396,11 +406,34 @@ export function AnalysisResults({
   hasSavedAnalysis,
 }: AnalysisResultsProps) {
   const [problemsOnly, setProblemsOnly] = useState(false)
+  const [problemsFirst, setProblemsFirst] = useState(true)
+  const [activeTab, setActiveTab] = useState<ResultTab>('table')
   const [standardSceneId, setStandardSceneId] = useState(analysis.scenes[0]?.id ?? '')
   const rows = compareScenes(analysis.scenes, analysis.intendedRowIds)
   const summary = summarizeRows(rows)
-  const visibleRows = problemsOnly ? rows.filter((row) => row.status !== '일치') : rows
   const sceneCount = analysis.scenes.length
+  const filteredRows = problemsOnly ? rows.filter((row) => row.status !== '일치') : rows
+  // 불일치·확인 필요·정보 누락 항목을 먼저 보여 준다. 같은 상태 안에서는 기존 항목 순서를 유지한다.
+  const visibleRows = problemsFirst
+    ? [...filteredRows].sort(
+        (first, second) => ROW_ORDER[first.status] - ROW_ORDER[second.status],
+      )
+    : filteredRows
+  const problemRowCount = rows.filter((row) => row.status !== '일치').length
+  const resultTabs: Array<{ id: ResultTab; label: string; count: string }> = [
+    { id: 'table', label: '연속성 비교표', count: `${rows.length}` },
+    { id: 'scenes', label: '장면별 추출 정보', count: `${sceneCount}` },
+    ...(analysis.method === 'external-ai'
+      ? [{ id: 'external' as const, label: '외부 AI 의견', count: `${analysis.externalIssues.length}` }]
+      : []),
+    { id: 'project', label: '프로젝트 연동', count: hasSavedAnalysis ? '저장됨' : '미저장' },
+  ]
+  const currentTab = resultTabs.some((tab) => tab.id === activeTab) ? activeTab : 'table'
+
+  function openTable(onlyProblems: boolean) {
+    setProblemsOnly(onlyProblems)
+    setActiveTab('table')
+  }
   const unmatchedIssues = analysis.externalIssues.filter(
     (issue) => !rows.some((row) => matchesIssue(row, issue)),
   )
@@ -449,7 +482,7 @@ export function AnalysisResults({
             {analysis.method === 'rule'
               ? '규칙 기반 문자열 분석 결과입니다. 키워드 사전과 정규표현식으로 추출했으며 생성형 AI 분석이 아닙니다.'
               : '사용자가 붙여 넣은 외부 AI 결과(JSON)를 반영했습니다. 연속성 판정은 CreditGuard의 같은 규칙으로 다시 계산했습니다.'}{' '}
-            추출이 틀린 항목은 아래에서 직접 수정할 수 있습니다.
+            추출이 틀린 항목은 &lsquo;장면별 추출 정보&rsquo; 탭에서 직접 수정할 수 있습니다.
           </p>
         </div>
         <span className={`bulk-method-tag ${analysis.method === 'rule' ? 'is-rule' : 'is-external'}`}>
@@ -469,48 +502,96 @@ export function AnalysisResults({
       )}
 
       <div className="bulk-summary-grid">
-        <article>
+        <button type="button" onClick={() => setActiveTab('scenes')}>
           <span>전체 분석 장면</span>
           <strong>{sceneCount}개</strong>
-        </article>
-        <article className="is-match">
+          <small>장면별 추출 정보 보기 →</small>
+        </button>
+        <button className="is-match" type="button" onClick={() => openTable(false)}>
           <span>
             <span aria-hidden="true">✓ </span>일치 항목
           </span>
           <strong>{summary['일치']}개</strong>
-        </article>
-        <article className="is-mismatch">
+        </button>
+        <button className="is-mismatch" type="button" onClick={() => openTable(true)}>
           <span>
             <span aria-hidden="true">✕ </span>불일치 항목
           </span>
           <strong>{summary['불일치']}개</strong>
-        </article>
-        <article className="is-missing">
+          {summary['불일치'] > 0 && <small>문제 항목만 보기 →</small>}
+        </button>
+        <button className="is-missing" type="button" onClick={() => openTable(true)}>
           <span>
             <span aria-hidden="true">! </span>정보 누락 항목
           </span>
           <strong>{summary['정보 누락']}개</strong>
-        </article>
+          {summary['정보 누락'] > 0 && <small>문제 항목만 보기 →</small>}
+        </button>
       </div>
       <p className="bulk-summary-extra">
         사용자 확인 필요 {summary['사용자 확인 필요']}개 · 의도된 연출 변화 {summary['의도된 연출 변화']}개
       </p>
 
-      {sceneCount < 2 ? (
+      <div className="bulk-result-tabs" role="tablist" aria-label="장면 연속성 분석 결과">
+        {resultTabs.map((tab) => (
+          <button
+            key={tab.id}
+            id={`bulk-tab-${tab.id}`}
+            className={`bulk-result-tab${currentTab === tab.id ? ' is-active' : ''}`}
+            type="button"
+            role="tab"
+            aria-selected={currentTab === tab.id}
+            aria-controls={`bulk-tabpanel-${tab.id}`}
+            tabIndex={currentTab === tab.id ? 0 : -1}
+            onClick={() => setActiveTab(tab.id)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+                return
+              }
+              const index = resultTabs.findIndex((item) => item.id === currentTab)
+              const offset = event.key === 'ArrowRight' ? 1 : -1
+              const next = resultTabs[(index + offset + resultTabs.length) % resultTabs.length]
+              setActiveTab(next.id)
+              document.getElementById(`bulk-tab-${next.id}`)?.focus()
+            }}
+          >
+            {tab.label}
+            <span className="bulk-result-tab-count">{tab.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div
+        className="bulk-tab-panel"
+        role="tabpanel"
+        id={`bulk-tabpanel-${currentTab}`}
+        aria-labelledby={`bulk-tab-${currentTab}`}
+      >
+      {currentTab === 'table' && (sceneCount < 2 ? (
         <p className="bulk-empty-note">
           장면이 2개 이상이어야 연속성을 비교할 수 있습니다. 장면 구분 표시를 확인하거나 빈 줄 기준 나누기를 사용해 주세요.
         </p>
       ) : (
         <>
           <div className="bulk-table-toolbar">
-            <label className="bulk-filter-toggle">
-              <input
-                type="checkbox"
-                checked={problemsOnly}
-                onChange={(event) => setProblemsOnly(event.target.checked)}
-              />
-              <span>일치하지 않는 항목만 보기</span>
-            </label>
+            <div className="bulk-table-filters">
+              <label className="bulk-filter-toggle">
+                <input
+                  type="checkbox"
+                  checked={problemsOnly}
+                  onChange={(event) => setProblemsOnly(event.target.checked)}
+                />
+                <span>일치하지 않는 항목만 보기 ({problemRowCount}개)</span>
+              </label>
+              <label className="bulk-filter-toggle">
+                <input
+                  type="checkbox"
+                  checked={problemsFirst}
+                  onChange={(event) => setProblemsFirst(event.target.checked)}
+                />
+                <span>문제 항목 먼저 정렬</span>
+              </label>
+            </div>
             <span className="bulk-table-hint">표가 넓으면 옆으로 밀어서 장면별 정보를 확인하세요.</span>
           </div>
           <div className="bulk-table-scroll" tabIndex={0} aria-label="장면별 연속성 비교표">
@@ -601,11 +682,19 @@ export function AnalysisResults({
             <p className="bulk-empty-note">일치하지 않는 항목이 없습니다.</p>
           )}
         </>
-      )}
+      ))}
 
-      {unmatchedIssues.length > 0 && (
+      {currentTab === 'external' && (
         <section className="bulk-unmatched-issues">
-          <h4>외부 AI가 제시한 기타 확인 사항</h4>
+          <h4>외부 AI 의견</h4>
+          <p className="bulk-tab-description">
+            사용자가 붙여 넣은 JSON의 issues 내용입니다. 비교표의 판정은 CreditGuard 규칙으로 다시 계산하며,
+            비교표 항목과 연결되는 의견은 표의 수정 권장 사항에도 함께 표시합니다.
+          </p>
+          {analysis.externalIssues.length === 0 && (
+            <p className="bulk-empty-note">붙여 넣은 결과에 issues 항목이 없습니다.</p>
+          )}
+          {unmatchedIssues.length > 0 && <h5>비교표 항목과 연결되지 않은 의견</h5>}
           <ul>
             {unmatchedIssues.map((issue) => (
               <li key={`${issue.field}-${issue.scenes.join()}-${issue.evidence}`}>
@@ -621,13 +710,36 @@ export function AnalysisResults({
               </li>
             ))}
           </ul>
+          {analysis.externalIssues.length > unmatchedIssues.length && (
+            <>
+              <h5>비교표에 함께 표시된 의견</h5>
+              <ul>
+                {analysis.externalIssues
+                  .filter((issue) => !unmatchedIssues.includes(issue))
+                  .map((issue) => (
+                    <li key={`matched-${issue.field}-${issue.scenes.join()}-${issue.evidence}`}>
+                      <StatusBadge status={issue.status} />
+                      <span>
+                        <strong>
+                          {getFieldLabel(issue.field)}
+                          {issue.character ? ` · ${issue.character}` : ''} ({issue.scenes.join(', ')})
+                        </strong>
+                        {issue.recommendation}
+                        {issue.evidence && <q>{issue.evidence}</q>}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 
+      {currentTab === 'scenes' && (
       <section className="bulk-scene-editor" aria-labelledby="bulk-scene-editor-title">
         <h4 id="bulk-scene-editor-title">장면별 추출 정보 수정</h4>
         <p>
-          자동 추출 결과가 틀렸거나 빠졌으면 직접 고치세요. 비어 있는 항목은 원문에 없는 정보이며 임의로 채우지
+          자동 추출 결과가 틀렸거나 빠졌으면 직접 고치세요. 고친 내용은 비교표에 바로 반영됩니다. 비어 있는 항목은 원문에 없는 정보이며 임의로 채우지
           않았습니다. 원본 프롬프트는 바뀌지 않습니다.
         </p>
         {analysis.scenes.map((scene) => (
@@ -701,7 +813,9 @@ export function AnalysisResults({
           </details>
         ))}
       </section>
+      )}
 
+      {currentTab === 'project' && (
       <section className="bulk-project-actions" aria-labelledby="bulk-project-actions-title">
         <h4 id="bulk-project-actions-title">프로젝트 연동</h4>
         <div className="bulk-project-action-grid">
@@ -743,6 +857,8 @@ export function AnalysisResults({
           </div>
         </div>
       </section>
+      )}
+      </div>
     </section>
   )
 }
