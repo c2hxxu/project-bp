@@ -44,6 +44,31 @@ export interface SceneContinuityStandard {
   referenceName: string
 }
 
+// FR-09 전체 프롬프트 일괄 분석 결과 (프로젝트당 1개)
+export type SavedContinuityFieldSource = 'rule' | 'common' | 'user' | 'external'
+
+export interface SavedContinuityField {
+  value: string
+  evidence: string[]
+  source: SavedContinuityFieldSource
+}
+
+export interface SavedContinuityScene {
+  label: string
+  text: string
+  isFlashback: boolean
+  fields: Record<string, SavedContinuityField>
+}
+
+export interface SavedContinuityAnalysis {
+  projectId: string
+  savedAt: string
+  method: 'rule' | 'external-ai'
+  sourcePrompt: string
+  scenes: SavedContinuityScene[]
+  intendedRowIds: string[]
+}
+
 export interface PromptVersion {
   id: string
   promptId: string
@@ -146,6 +171,7 @@ export interface CreditGuardData {
   creditPackages: CreditPackage[]
   promptVersions?: PromptVersion[]
   continuityStandards?: SceneContinuityStandard[]
+  continuityAnalyses?: SavedContinuityAnalysis[]
   userSettings: UserSettings
   exchangeRate: ExchangeRate | null
 }

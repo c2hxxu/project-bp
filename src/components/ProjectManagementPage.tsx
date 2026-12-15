@@ -13,6 +13,7 @@ import type {
   PlanTier,
   Project,
   Scene,
+  SavedContinuityAnalysis,
   SceneContinuityStandard,
 } from '../types'
 import type { ScreenId } from './screens'
@@ -107,6 +108,11 @@ function ProjectManagementPage({
   const selectedProject = data.projects.find(
     (project) => project.id === selectedProjectId,
   )
+  const selectedContinuityAnalysis = selectedProject
+    ? data.continuityAnalyses?.find(
+        (analysis) => analysis.projectId === selectedProject.id,
+      )
+    : undefined
   const selectedContinuityStandard = selectedProject
     ? data.continuityStandards?.find(
         (standard) => standard.projectId === selectedProject.id,
@@ -245,6 +251,19 @@ function ProjectManagementPage({
       ],
     }))
     setActionNotice('장면 연속성 기준을 저장했습니다.')
+  }
+
+  function handleSaveContinuityAnalysis(analysis: SavedContinuityAnalysis) {
+    onDataChange((currentData) => ({
+      ...currentData,
+      continuityAnalyses: [
+        ...(currentData.continuityAnalyses ?? []).filter(
+          (item) => item.projectId !== analysis.projectId,
+        ),
+        analysis,
+      ],
+    }))
+    setActionNotice('장면 연속성 분석 결과를 저장했습니다.')
   }
 
   function handleSaveScene(
@@ -435,6 +454,9 @@ function ProjectManagementPage({
         ),
         continuityStandards: (currentData.continuityStandards ?? []).filter(
           (standard) => standard.projectId !== projectId,
+        ),
+        continuityAnalyses: (currentData.continuityAnalyses ?? []).filter(
+          (analysis) => analysis.projectId !== projectId,
         ),
       }))
       const nextProject = data.projects.find(
@@ -710,6 +732,8 @@ function ProjectManagementPage({
                 projectId={selectedProject.id}
                 standard={selectedContinuityStandard}
                 onSave={handleSaveContinuityStandard}
+                savedAnalysis={selectedContinuityAnalysis}
+                onSaveAnalysis={handleSaveContinuityAnalysis}
               />
 
               <section className="project-stat-grid" aria-label="프로젝트 비용 요약">

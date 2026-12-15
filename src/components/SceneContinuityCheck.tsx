@@ -1,11 +1,35 @@
 import { useState } from 'react'
-import type { SceneContinuityStandard } from '../types'
+import type {
+  SavedContinuityAnalysis,
+  SceneContinuityStandard,
+} from '../types'
+import {
+  analyzeSplitResult,
+  splitByBlankLines,
+  splitScenes,
+  type AnalyzedScene,
+  type ContinuityFieldKey as BulkFieldKey,
+} from '../data/continuityAnalyzer'
+import {
+  AnalysisResults,
+  ExternalAIPanel,
+  PromptInputPanel,
+  type BulkAnalysisState,
+} from './ContinuityBulkAnalysis'
+import { ConfirmDialog } from './ProjectDialogs'
 
 type SceneContinuityCheckProps = {
   projectId: string
   standard?: SceneContinuityStandard
   onSave: (standard: SceneContinuityStandard) => void
+  savedAnalysis?: SavedContinuityAnalysis
+  onSaveAnalysis: (analysis: SavedContinuityAnalysis) => void
 }
+
+type ManualContinuityCheckProps = Pick<
+  SceneContinuityCheckProps,
+  'projectId' | 'standard' | 'onSave'
+>
 
 type ContinuityValues = Omit<SceneContinuityStandard, 'projectId'>
 type ContinuityFieldKey = keyof ContinuityValues
@@ -141,11 +165,12 @@ function renderField(
   )
 }
 
-function SceneContinuityCheck({
+// 기존 '직접 입력' 방식. 동작은 그대로 두고 상위 패널 제목만 바깥으로 옮겼다.
+function ManualContinuityCheck({
   projectId,
   standard,
   onSave,
-}: SceneContinuityCheckProps) {
+}: ManualContinuityCheckProps) {
   const [standardValues, setStandardValues] = useState(() =>
     getValues(standard),
   )
@@ -222,20 +247,10 @@ function SceneContinuityCheck({
   }
 
   return (
-    <section className="panel continuity-check-panel">
-      <div className="panel-heading continuity-heading">
-        <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" /> FR-09 · SCENE CONTINUITY
-          </div>
-          <h2>장면 연속성 검사</h2>
-          <p>프로젝트 기준과 다음 장면의 입력 내용을 문자열로 비교합니다.</p>
-        </div>
-      </div>
-
-      <div className="continuity-disclaimer" role="note">
-        실제 이미지나 영상 파일을 분석하지 않습니다. 외형·색감·배경 등의 입력 내용을 확인하는 보조 기능입니다.
-      </div>
+    <div className="continuity-manual">
+      <p className="continuity-mode-description">
+        프로젝트 기준과 다음 장면의 입력 내용을 문자열로 비교합니다.
+      </p>
 
       <div className="continuity-columns">
         <section className="continuity-column" aria-labelledby="continuity-standard-title">
@@ -403,6 +418,338 @@ function SceneContinuityCheck({
             </section>
           </div>
         </section>
+      )}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 검사 방식 선택 + 전체 프롬프트 일괄 분석                                */
+/* ------------------------------------------------------------------ */
+
+type CheckMode = 'manual' | 'auto' | 'external'
+
+const CHECK_MODES: Array<{ id: CheckMode; label: string; description: string }> = [
+  { id: 'manual', label: '직접 입력', description: '기준 정보와 다음 장면을 항목별로 직접 입력해 비교' },
+  { id: 'auto', label: '전체 프롬프트 자동 분석', description: '여러 장면 프롬프트를 한 번에 붙여 넣고 규칙 기반으로 분석' },
+  { id: 'external', label: '외부 AI 분석', description: '분석용 프롬프트를 만들어 외부 AI 결과(JSON)를 가져오기' },
+]
+
+// 일괄 분석 항목 → 직접 입력 기준 정보 항목
+const STANDARD_MAPPING: Array<{
+  key: keyof Omit<SceneContinuityStandard, 'projectId'>
+  label: string
+  from: BulkFieldKey[]
+}> = [
+  { key: 'characterName', label: '캐릭터명', from: ['character'] },
+  { key: 'faceAppearance', label: '얼굴 및 외형 설명', from: ['age', 'face'] },
+  { key: 'hairstyle', label: '헤어스타일', from: ['hair'] },
+  { key: 'outfit', label: '의상', from: ['outfit'] },
+  { key: 'background', label: '배경', from: ['location', 'timeOfDay'] },
+  { key: 'lighting', label: '조명', from: ['lighting'] },
+  { key: 'colorTone', label: '색감', from: ['colorTone'] },
+  { key: 'aspectRatio', label: '화면 비율', from: ['aspectRatio'] },
+]
+
+function toSaved(
+  projectId: string,
+  sourcePrompt: string,
+  analysis: BulkAnalysisState,
+): SavedContinuityAnalysis {
+  return {
+    projectId,
+    savedAt: new Date().toISOString(),
+    method: analysis.method,
+    sourcePrompt,
+    intendedRowIds: analysis.intendedRowIds,
+    scenes: analysis.scenes.map((scene) => ({
+      label: scene.label,
+      text: scene.text,
+      isFlashback: scene.isFlashback,
+      fields: Object.fromEntries(
+        Object.entries(scene.fields).filter(([, field]) => field && field.value.trim()),
+      ) as SavedContinuityAnalysis['scenes'][number]['fields'],
+    })),
+  }
+}
+
+function fromSaved(saved: SavedContinuityAnalysis): BulkAnalysisState {
+  return {
+    method: saved.method,
+    intendedRowIds: saved.intendedRowIds,
+    externalIssues: [],
+    warnings: [],
+    markerFound: true,
+    analyzedText: saved.sourcePrompt,
+    scenes: saved.scenes.map<AnalyzedScene>((scene, index) => ({
+      id: `scene-${index + 1}`,
+      label: scene.label,
+      text: scene.text,
+      isFlashback: scene.isFlashback,
+      fields: scene.fields as AnalyzedScene['fields'],
+    })),
+  }
+}
+
+function formatSavedAt(value: string): string {
+  return new Date(value).toLocaleString('ko-KR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
+
+type PendingConfirm =
+  | { kind: 'save' }
+  | {
+      kind: 'standard'
+      next: SceneContinuityStandard
+      changes: Array<{ label: string; before: string; after: string }>
+    }
+
+function SceneContinuityCheck({
+  projectId,
+  standard,
+  onSave,
+  savedAnalysis,
+  onSaveAnalysis,
+}: SceneContinuityCheckProps) {
+  const [mode, setMode] = useState<CheckMode>('auto')
+  const [promptText, setPromptText] = useState(savedAnalysis?.sourcePrompt ?? '')
+  const [analysis, setAnalysis] = useState<BulkAnalysisState | null>(() =>
+    savedAnalysis ? fromSaved(savedAnalysis) : null,
+  )
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [manualKey, setManualKey] = useState(0)
+  const isStale = analysis !== null && analysis.method === 'rule' && analysis.analyzedText !== promptText
+
+  function runAnalysis(byBlankLines = false) {
+    const split = byBlankLines ? splitByBlankLines(promptText) : splitScenes(promptText)
+    const result = analyzeSplitResult(split)
+    setAnalysis({
+      scenes: result.scenes,
+      warnings: result.warnings,
+      markerFound: result.markerFound,
+      method: 'rule',
+      intendedRowIds: [],
+      externalIssues: [],
+      analyzedText: promptText,
+    })
+    setNotice(null)
+  }
+
+  function requestSave() {
+    if (!analysis) {
+      return
+    }
+    if (savedAnalysis) {
+      setPendingConfirm({ kind: 'save' })
+      return
+    }
+    commitSave()
+  }
+
+  function commitSave() {
+    if (!analysis) {
+      return
+    }
+    onSaveAnalysis(toSaved(projectId, promptText || analysis.analyzedText, analysis))
+    setPendingConfirm(null)
+    setNotice('분석 결과를 이 프로젝트에 저장했습니다. 원본 프롬프트와 프롬프트 버전 기록은 바꾸지 않았습니다.')
+  }
+
+  function requestApplyToStandard(sceneId: string) {
+    const scene = analysis?.scenes.find((item) => item.id === sceneId)
+    if (!scene) {
+      return
+    }
+    const next: SceneContinuityStandard = {
+      projectId,
+      characterName: standard?.characterName ?? '',
+      faceAppearance: standard?.faceAppearance ?? '',
+      hairstyle: standard?.hairstyle ?? '',
+      outfit: standard?.outfit ?? '',
+      background: standard?.background ?? '',
+      lighting: standard?.lighting ?? '',
+      colorTone: standard?.colorTone ?? '',
+      aspectRatio: standard?.aspectRatio ?? '',
+      referenceName: standard?.referenceName ?? '',
+    }
+    const changes: Array<{ label: string; before: string; after: string }> = []
+    for (const mapping of STANDARD_MAPPING) {
+      const value = mapping.from
+        .map((key) => scene.fields[key]?.value.trim() ?? '')
+        .filter(Boolean)
+        .join(', ')
+      // 추출되지 않은 항목은 기존 기준 값을 그대로 둔다.
+      if (value && value !== next[mapping.key]) {
+        changes.push({ label: mapping.label, before: next[mapping.key], after: value })
+        next[mapping.key] = value
+      }
+    }
+    if (changes.length === 0) {
+      setNotice(`${scene.label}에서 기준 정보로 바꿀 새 내용이 없습니다.`)
+      return
+    }
+    setPendingConfirm({ kind: 'standard', next, changes })
+  }
+
+  return (
+    <section className="panel continuity-check-panel">
+      <div className="panel-heading continuity-heading">
+        <div>
+          <div className="eyebrow">
+            <span className="eyebrow-line" /> FR-09 · SCENE CONTINUITY
+          </div>
+          <h2>장면 연속성 검사</h2>
+          <p>장면마다 인물·의상·배경·촬영 설정이 이어지는지 프롬프트 문장을 기준으로 확인합니다.</p>
+        </div>
+      </div>
+
+      <div className="continuity-disclaimer" role="note">
+        실제 이미지나 영상 파일을 분석하지 않습니다. 프롬프트 문장에서 키워드와 패턴을 찾는 규칙 기반 보조
+        기능이며, 생성형 AI가 판단한 결과가 아닙니다.
+      </div>
+
+      <div className="continuity-mode-tabs" role="tablist" aria-label="검사 방식 선택">
+        {CHECK_MODES.map((item) => (
+          <button
+            key={item.id}
+            id={`continuity-mode-${item.id}`}
+            className={`continuity-mode-tab${mode === item.id ? ' is-active' : ''}`}
+            type="button"
+            role="tab"
+            aria-selected={mode === item.id}
+            aria-controls={`continuity-mode-panel-${item.id}`}
+            tabIndex={mode === item.id ? 0 : -1}
+            onClick={() => setMode(item.id)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+                return
+              }
+              const index = CHECK_MODES.findIndex((candidate) => candidate.id === mode)
+              const offset = event.key === 'ArrowRight' ? 1 : -1
+              const next = CHECK_MODES[(index + offset + CHECK_MODES.length) % CHECK_MODES.length]
+              setMode(next.id)
+              document.getElementById(`continuity-mode-${next.id}`)?.focus()
+            }}
+          >
+            <strong>{item.label}</strong>
+            <span>{item.description}</span>
+          </button>
+        ))}
+      </div>
+
+      {savedAnalysis && (
+        <p className="continuity-saved-note">
+          저장된 일괄 분석: {formatSavedAt(savedAnalysis.savedAt)} · 장면 {savedAnalysis.scenes.length}개 ·{' '}
+          {savedAnalysis.method === 'rule' ? '규칙 기반 분석' : '외부 AI 결과 반영'}
+        </p>
+      )}
+
+      <div
+        id="continuity-mode-panel-manual"
+        role="tabpanel"
+        aria-labelledby="continuity-mode-manual"
+        hidden={mode !== 'manual'}
+      >
+        <ManualContinuityCheck
+          key={manualKey}
+          projectId={projectId}
+          standard={standard}
+          onSave={onSave}
+        />
+      </div>
+
+      <div
+        id="continuity-mode-panel-auto"
+        role="tabpanel"
+        aria-labelledby="continuity-mode-auto"
+        hidden={mode !== 'auto'}
+      >
+        <PromptInputPanel
+          promptText={promptText}
+          onPromptChange={setPromptText}
+          onAnalyze={() => runAnalysis(false)}
+          onSplitByBlankLines={() => runAnalysis(true)}
+          showBlankLineOption={analysis !== null && !analysis.markerFound && analysis.method === 'rule'}
+          isStale={isStale}
+        />
+      </div>
+
+      <div
+        id="continuity-mode-panel-external"
+        role="tabpanel"
+        aria-labelledby="continuity-mode-external"
+        hidden={mode !== 'external'}
+      >
+        <ExternalAIPanel
+          promptText={promptText}
+          currentScenes={analysis?.scenes ?? []}
+          onGoToInput={() => setMode('auto')}
+          onApply={(scenes, issues, warnings) => {
+            setAnalysis({
+              scenes,
+              warnings,
+              markerFound: true,
+              method: 'external-ai',
+              intendedRowIds: [],
+              externalIssues: issues,
+              analyzedText: promptText,
+            })
+            setNotice(null)
+          }}
+        />
+      </div>
+
+      {mode !== 'manual' && analysis && (
+        <>
+          {notice && (
+            <p className="bulk-notice" role="status">
+              {notice}
+            </p>
+          )}
+          <AnalysisResults
+            key={`${analysis.method}-${analysis.analyzedText.length}-${analysis.scenes.length}`}
+            analysis={analysis}
+            onChange={(next) => {
+              setAnalysis(next)
+              setNotice(null)
+            }}
+            onSaveToProject={requestSave}
+            onApplyToStandard={requestApplyToStandard}
+            hasSavedAnalysis={savedAnalysis !== undefined}
+          />
+        </>
+      )}
+
+      {pendingConfirm?.kind === 'save' && savedAnalysis && (
+        <ConfirmDialog
+          title="저장된 분석 결과를 바꿀까요?"
+          message={`이 프로젝트에는 ${formatSavedAt(savedAnalysis.savedAt)}에 저장한 분석 결과가 있습니다. 현재 분석 결과로 바꿉니다.`}
+          detail="장면·생성 기록·프롬프트 버전 등 다른 프로젝트 데이터는 바뀌지 않습니다."
+          confirmLabel="현재 결과로 저장"
+          onConfirm={commitSave}
+          onCancel={() => setPendingConfirm(null)}
+        />
+      )}
+
+      {pendingConfirm?.kind === 'standard' && (
+        <ConfirmDialog
+          title="프로젝트 기준 정보에 반영할까요?"
+          message={pendingConfirm.changes
+            .map((change) => `${change.label}: ${change.before || '(비어 있음)'} → ${change.after}`)
+            .join('\n')}
+          detail="'직접 입력' 방식의 기준 정보만 바뀝니다. 원본 프롬프트와 장면 정보는 바뀌지 않습니다."
+          confirmLabel="기준 정보에 반영"
+          onConfirm={() => {
+            onSave(pendingConfirm.next)
+            setManualKey((current) => current + 1)
+            setPendingConfirm(null)
+            setNotice(`기준 정보 ${pendingConfirm.changes.length}개 항목을 반영했습니다. '직접 입력' 탭에서 확인할 수 있습니다.`)
+          }}
+          onCancel={() => setPendingConfirm(null)}
+        />
       )}
     </section>
   )

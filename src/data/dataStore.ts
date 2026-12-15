@@ -8,6 +8,7 @@ import type {
   GenerationRecord,
   PromptVersion,
   Project,
+  SavedContinuityAnalysis,
   Scene,
   SceneContinuityStandard,
 } from '../types'
@@ -260,6 +261,38 @@ function isSceneContinuityStandard(
   )
 }
 
+const CONTINUITY_FIELD_SOURCES = ['rule', 'common', 'user', 'external']
+
+function isSavedContinuityAnalysis(
+  value: unknown,
+): value is SavedContinuityAnalysis {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value.projectId) &&
+    isNonEmptyString(value.savedAt) &&
+    !Number.isNaN(Date.parse(value.savedAt)) &&
+    (value.method === 'rule' || value.method === 'external-ai') &&
+    isString(value.sourcePrompt) &&
+    isStringArray(value.intendedRowIds) &&
+    Array.isArray(value.scenes) &&
+    value.scenes.every(
+      (scene) =>
+        isRecord(scene) &&
+        isNonEmptyString(scene.label) &&
+        isString(scene.text) &&
+        typeof scene.isFlashback === 'boolean' &&
+        isRecord(scene.fields) &&
+        Object.values(scene.fields).every(
+          (field) =>
+            isRecord(field) &&
+            isString(field.value) &&
+            isStringArray(field.evidence) &&
+            CONTINUITY_FIELD_SOURCES.includes(field.source as string),
+        ),
+    )
+  )
+}
+
 function isAIModel(value: unknown): value is AIModel {
   return (
     isRecord(value) &&
@@ -400,6 +433,9 @@ function isValidData(value: unknown): value is CreditGuardData {
     (value.continuityStandards !== undefined &&
       (!Array.isArray(value.continuityStandards) ||
         !value.continuityStandards.every(isSceneContinuityStandard))) ||
+    (value.continuityAnalyses !== undefined &&
+      (!Array.isArray(value.continuityAnalyses) ||
+        !value.continuityAnalyses.every(isSavedContinuityAnalysis))) ||
     !Array.isArray(value.models) ||
     !value.models.every(isAIModel) ||
     !Array.isArray(value.generationRecords) ||
@@ -450,6 +486,7 @@ function isValidData(value: unknown): value is CreditGuardData {
     promptGroupContexts.set(version.promptId, context)
   }
   const continuityStandards = value.continuityStandards ?? []
+  const continuityAnalyses = value.continuityAnalyses ?? []
 
   return (
     hasUniqueIds(value.projects) &&
@@ -465,6 +502,9 @@ function isValidData(value: unknown): value is CreditGuardData {
     continuityStandards.every((standard) =>
       projectIds.has(standard.projectId),
     ) &&
+    new Set(continuityAnalyses.map((analysis) => analysis.projectId)).size ===
+      continuityAnalyses.length &&
+    continuityAnalyses.every((analysis) => projectIds.has(analysis.projectId)) &&
     value.scenes.every((scene) => projectIds.has(scene.projectId)) &&
     value.generationRecords.every((record) => {
       const scene = sceneById.get(record.sceneId)
@@ -550,6 +590,7 @@ function createSampleData(): CreditGuardData {
       },
     ],
     continuityStandards: [],
+    continuityAnalyses: [],
     models: SAMPLE_MODELS.map((model) => ({ ...model })),
     generationRecords: [
       {
@@ -675,6 +716,7 @@ function normalizeDataOrigins(data: CreditGuardData): CreditGuardData {
       dataOrigin: scene.dataOrigin ?? data.dataOrigin,
     })),
     continuityStandards: data.continuityStandards ?? [],
+    continuityAnalyses: data.continuityAnalyses ?? [],
     models: data.models.map((model) => {
       const dataOrigin = model.dataOrigin ?? data.dataOrigin
       const samplePurposes = SAMPLE_MODEL_PURPOSES[model.id]
