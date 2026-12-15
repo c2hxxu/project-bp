@@ -61,9 +61,33 @@ function loadSidebarPreference(): SidebarPreference {
   }
 }
 
+// 시연용 주소(?demo)로 들어오면 로그인된 프로필이 없을 때 데모 계정으로 바로 시작합니다.
+function loadInitialProfileSession(): ReturnType<typeof loadProfileSession> {
+  const session = loadProfileSession()
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('demo')) {
+    return session
+  }
+  params.delete('demo')
+  const query = params.toString()
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+  )
+  if (session.activeProfile || session.isBlocked) {
+    return session
+  }
+  try {
+    return startDemoProfile()
+  } catch {
+    return session
+  }
+}
+
 function App() {
   const [activeScreen, setActiveScreen] = useState<ScreenId>('home')
-  const [initialProfileSession] = useState(loadProfileSession)
+  const [initialProfileSession] = useState(loadInitialProfileSession)
   const [sidebarPreference] = useState(loadSidebarPreference)
   const [isSidebarOpen, setIsSidebarOpen] = useState(
     sidebarPreference.isOpen,

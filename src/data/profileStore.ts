@@ -5,6 +5,11 @@ import {
   loadAppData,
   STORAGE_KEY,
 } from './dataStore'
+import {
+  createPresentationDemoData,
+  PRESENTATION_DEMO_NICKNAME,
+  presentationDemoPreferences,
+} from './presentationDemo'
 import type {
   AIModel,
   CreditGuardData,
@@ -593,13 +598,14 @@ function createAndActivateProfile(
   const profile = makeProfile(profiles, cleanNickname, kind)
   const data =
     kind === 'demo'
-      ? {
+      ? createPresentationDemoData({
           ...sampleData,
           models: sharedData.models,
           exchangeRate: sharedData.exchangeRate,
-        }
+        })
       : makeEmptyWorkspace(sharedData)
-  const preferences = defaultLocalUserPreferences
+  const preferences =
+    kind === 'demo' ? presentationDemoPreferences : defaultLocalUserPreferences
   const workspace = splitWorkspace(data, preferences, sharedData)
 
   localStorage.setItem(
@@ -631,7 +637,7 @@ export function startDemoProfile(): ProfileSession {
   if (demoProfile) {
     return activateExistingProfile(profiles, demoProfile.id)
   }
-  return createAndActivateProfile('데모 계정', 'demo')
+  return createAndActivateProfile(PRESENTATION_DEMO_NICKNAME, 'demo')
 }
 
 export function selectTrialProfile(profileId: string): ProfileSession {
